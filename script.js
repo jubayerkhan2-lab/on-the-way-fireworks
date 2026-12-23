@@ -57,6 +57,19 @@ function handleOrientation(event) {
 
     // Normalize and scale
     // Clamping to ensure gravity doesn't spin out of control
+    
+    // 1. Deadzone logic: check if the phone is nearly flat
+    // Beta is tilt (F/B), Gamma is tilt (L/R)
+    // Flat orientation is typically beta ~ 0, gamma ~ 0
+    const DEADZONE = 10;
+    const isFlat = Math.abs(beta) < DEADZONE && Math.abs(gamma) < DEADZONE;
+
+    if (isFlat) {
+        // 2. Default to pulling towards screen bottom (positive Y)
+        gx = 0;
+        gy = 10; // Strong pull downwards when flat
+    }
+
     const norm = Math.sqrt(gx * gx + gy * gy) || 1;
     gravityX = (gx / norm) * G_FORCE;
     gravityY = (gy / norm) * G_FORCE;
