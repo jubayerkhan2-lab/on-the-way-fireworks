@@ -32,10 +32,17 @@ class Ball {
                 const distance = Math.sqrt(dx * dx + dy * dy);
 
                 if (distance < this.radius + ball.radius) {
-                    // Simple elastic collision response
+                    // Position Correction: push balls apart to avoid overlap
+                    const overlap = (this.radius + ball.radius - distance) / 2;
                     const nx = dx / distance;
                     const ny = dy / distance;
+                    
+                    this.x -= nx * overlap;
+                    this.y -= ny * overlap;
+                    ball.x += nx * overlap;
+                    ball.y += ny * overlap;
 
+                    // Simple elastic collision response
                     // Relative velocity
                     const dvx = this.vx - ball.vx;
                     const dvy = this.vy - ball.vy;
