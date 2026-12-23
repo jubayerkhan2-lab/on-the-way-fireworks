@@ -19,10 +19,40 @@ class Ball {
         this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
     }
 
-    update() {
+    update(otherBalls) {
         this.vy += this.gravity;
         this.y += this.vy;
         this.x += this.vx;
+
+        // Collision detection with other balls
+        otherBalls.forEach(ball => {
+            if (ball !== this) {
+                const dx = ball.x - this.x;
+                const dy = ball.y - this.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < this.radius + ball.radius) {
+                    // Simple elastic collision response
+                    const nx = dx / distance;
+                    const ny = dy / distance;
+
+                    // Relative velocity
+                    const dvx = this.vx - ball.vx;
+                    const dvy = this.vy - ball.vy;
+
+                    // Normal velocity
+                    const velAlongNormal = dvx * nx + dvy * ny;
+
+                    if (velAlongNormal > 0) {
+                        const j = -(1 + 0.8) * velAlongNormal / 2; // 0.8 is restitution
+                        this.vx += j * nx;
+                        this.vy += j * ny;
+                        ball.vx -= j * nx;
+                        ball.vy -= j * ny;
+                    }
+                }
+            }
+        });
 
         // Bounce off bottom
         if (this.y + this.radius > canvas.height) {
@@ -50,7 +80,7 @@ function animate() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     
     balls.forEach(ball => {
-        ball.update();
+        ball.update(balls);
         ball.draw();
     });
     
