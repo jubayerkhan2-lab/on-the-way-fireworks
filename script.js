@@ -69,8 +69,18 @@ class Ball {
         }
 
         // Bounce off walls
-        if (this.x - this.radius < 0 || this.x + this.radius > canvas.width) {
+        if (this.x - this.radius < 0) {
+            this.x = this.radius;
             this.vx *= -1;
+        } else if (this.x + this.radius > canvas.width) {
+            this.x = canvas.width - this.radius;
+            this.vx *= -1;
+        }
+        
+        // Bounce off top
+        if (this.y - this.radius < 0) {
+            this.y = this.radius;
+            this.vy *= -this.bounce;
         }
     }
 
