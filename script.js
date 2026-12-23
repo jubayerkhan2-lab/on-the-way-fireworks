@@ -8,8 +8,9 @@ let balls = [];
 let gravityX = 0;
 let gravityY = 0.5;
 
+const SUB_STEPS = 4; // Sub-stepping for higher stability
+
 window.addEventListener('deviceorientation', (event) => {
-    // beta: tilt front-back (-180 to 180), gamma: tilt left-right (-90 to 90)
     gravityX = event.gamma / 45;
     gravityY = event.beta / 45;
 });
@@ -21,55 +22,21 @@ class Ball {
         this.radius = 20;
         this.vy = 0;
         this.vx = (Math.random() - 0.5) * 5;
-        this.friction = 0.95; // Horizontal friction
-        this.bounce = 0.7; // Bounce coefficient
+        this.friction = 0.95;
+        this.bounce = 0.7;
         this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
     }
 
-    update(otherBalls) {
-        this.vx += gravityX;
-        this.vy += gravityY;
-        this.x += this.vx;
-        this.y += this.vy;
+    updatePhysics() {
+        this.vx += gravityX / SUB_STEPS;
+        this.vy += gravityY / SUB_STEPS;
+        this.x += this.vx / SUB_STEPS;
+        this.y += this.vy / SUB_STEPS;
 
-        // Collision detection with other balls
-        otherBalls.forEach(ball => {
-            if (ball !== this) {
-                const dx = ball.x - this.x;
-                const dy = ball.y - this.y;
-                const distance = Math.sqrt(dx * dx + dy * dy);
-
-                if (distance < this.radius + ball.radius) {
-                    const overlap = (this.radius + ball.radius - distance) / 2;
-                    const nx = dx / distance;
-                    const ny = dy / distance;
-                    
-                    this.x -= nx * overlap;
-                    this.y -= ny * overlap;
-                    ball.x += nx * overlap;
-                    ball.y += ny * overlap;
-
-                    const dvx = this.vx - ball.vx;
-                    const dvy = this.vy - ball.vy;
-
-                    const velAlongNormal = dvx * nx + dvy * ny;
-
-                    if (velAlongNormal > 0) {
-                        const j = -(1 + 0.8) * velAlongNormal / 2; 
-                        this.vx += j * nx;
-                        this.vy += j * ny;
-                        ball.vx -= j * nx;
-                        ball.vy -= j * ny;
-                    }
-                }
-            }
-        });
-
-        // Bounce off bottom
+        // Bounce off bottom/top
         if (this.y + this.radius > canvas.height) {
             this.y = canvas.height - this.radius;
             this.vy *= -this.bounce;
-            this.vx *= this.friction;
         } else if (this.y - this.radius < 0) {
             this.y = this.radius;
             this.vy *= -this.bounce;
@@ -85,6 +52,44 @@ class Ball {
         }
     }
 
+    resolveCollisions(balls) {
+        for (let i = 0; i < balls.length; i++) {
+            let other = balls[i];
+            if (other === this) continue;
+
+            const dx = other.x - this.x;
+            const dy = other.y - this.y;
+            const distSq = dx * dx + dy * dy;
+            const minDist = this.radius + other.radius;
+
+            if (distSq < minDist * minDist && distSq > 0) {
+                const dist = Math.sqrt(distSq);
+                const overlap = (minDist - dist) / 2;
+                const nx = dx / dist;
+                const ny = dy / dist;
+
+                // Push apart
+                this.x -= nx * overlap;
+                this.y -= ny * overlap;
+                other.x += nx * overlap;
+                other.y += ny * overlap;
+
+                // Resolve velocity
+                const dvx = this.vx - other.vx;
+                const dvy = this.vy - other.vy;
+                const velAlongNormal = dvx * nx + dvy * ny;
+
+                if (velAlongNormal > 0) {
+                    const j = -(1 + 0.8) * velAlongNormal / 2;
+                    this.vx += j * nx;
+                    this.vy += j * ny;
+                    other.vx -= j * nx;
+                    other.vy -= j * ny;
+                }
+            }
+        }
+    }
+
     draw() {
         ctx.fillStyle = this.color;
         ctx.beginPath();
@@ -96,12 +101,13 @@ class Ball {
 function animate() {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    
-    balls.forEach(ball => {
-        ball.update(balls);
-        ball.draw();
-    });
-    
+
+    for (let s = 0; s < SUB_STEPS; s++) {
+        balls.forEach(ball => ball.updatePhysics());
+        balls.forEach(ball => ball.resolveCollisions(balls));
+    }
+
+    balls.forEach(ball => ball.draw());
     requestAnimationFrame(animate);
 }
 
