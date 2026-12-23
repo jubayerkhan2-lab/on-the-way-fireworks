@@ -5,6 +5,14 @@ canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
 
 let balls = [];
+let gravityX = 0;
+let gravityY = 0.5;
+
+window.addEventListener('deviceorientation', (event) => {
+    // beta: tilt front-back (-180 to 180), gamma: tilt left-right (-90 to 90)
+    gravityX = event.gamma / 45;
+    gravityY = event.beta / 45;
+});
 
 class Ball {
     constructor(x, y) {
@@ -13,16 +21,16 @@ class Ball {
         this.radius = 20;
         this.vy = 0;
         this.vx = (Math.random() - 0.5) * 5;
-        this.gravity = 0.5;
-        this.friction = 0.9; // Horizontal friction
+        this.friction = 0.95; // Horizontal friction
         this.bounce = 0.7; // Bounce coefficient
         this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
     }
 
     update(otherBalls) {
-        this.vy += this.gravity;
-        this.y += this.vy;
+        this.vx += gravityX;
+        this.vy += gravityY;
         this.x += this.vx;
+        this.y += this.vy;
 
         // Collision detection with other balls
         otherBalls.forEach(ball => {
@@ -32,7 +40,6 @@ class Ball {
                 const distance = Math.sqrt(dx * dx + dy * dy);
 
                 if (distance < this.radius + ball.radius) {
-                    // Position Correction: push balls apart to avoid overlap
                     const overlap = (this.radius + ball.radius - distance) / 2;
                     const nx = dx / distance;
                     const ny = dy / distance;
@@ -42,16 +49,13 @@ class Ball {
                     ball.x += nx * overlap;
                     ball.y += ny * overlap;
 
-                    // Simple elastic collision response
-                    // Relative velocity
                     const dvx = this.vx - ball.vx;
                     const dvy = this.vy - ball.vy;
 
-                    // Normal velocity
                     const velAlongNormal = dvx * nx + dvy * ny;
 
                     if (velAlongNormal > 0) {
-                        const j = -(1 + 0.8) * velAlongNormal / 2; // 0.8 is restitution
+                        const j = -(1 + 0.8) * velAlongNormal / 2; 
                         this.vx += j * nx;
                         this.vy += j * ny;
                         ball.vx -= j * nx;
@@ -66,21 +70,18 @@ class Ball {
             this.y = canvas.height - this.radius;
             this.vy *= -this.bounce;
             this.vx *= this.friction;
+        } else if (this.y - this.radius < 0) {
+            this.y = this.radius;
+            this.vy *= -this.bounce;
         }
 
         // Bounce off walls
         if (this.x - this.radius < 0) {
             this.x = this.radius;
-            this.vx *= -1;
+            this.vx *= -this.bounce;
         } else if (this.x + this.radius > canvas.width) {
             this.x = canvas.width - this.radius;
-            this.vx *= -1;
-        }
-        
-        // Bounce off top
-        if (this.y - this.radius < 0) {
-            this.y = this.radius;
-            this.vy *= -this.bounce;
+            this.vx *= -this.bounce;
         }
     }
 
