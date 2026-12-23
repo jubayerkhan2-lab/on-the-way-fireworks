@@ -9,6 +9,7 @@ let gravityX = 0;
 let gravityY = 0.5;
 
 const SUB_STEPS = 4; // Sub-stepping for higher stability
+const G_FORCE = 0.5; // Magnitude of gravity
 
 function requestOrientationPermission() {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -25,10 +26,40 @@ function requestOrientationPermission() {
 }
 
 function handleOrientation(event) {
-    // Smoother normalization: damping and clamping
-    const damp = 0.5;
-    gravityX = (event.gamma || 0) / 45 * damp;
-    gravityY = (event.beta || 0) / 45 * damp;
+    // Correctly map device orientation to screen gravity
+    // Gamma is L/R tilt, Beta is F/B tilt
+    // Screen orientation matters (portrait vs landscape)
+    const orientation = window.orientation || 0;
+    const beta = event.beta || 0; // -180 to 180
+    const gamma = event.gamma || 0; // -90 to 90
+
+    let gx = 0;
+    let gy = 0;
+
+    switch (orientation) {
+        case 0: // Portrait
+            gx = gamma;
+            gy = beta;
+            break;
+        case 90: // Landscape (left)
+            gx = -beta;
+            gy = gamma;
+            break;
+        case -90: // Landscape (right)
+            gx = beta;
+            gy = -gamma;
+            break;
+        case 180: // Portrait (upside down)
+            gx = -gamma;
+            gy = -beta;
+            break;
+    }
+
+    // Normalize and scale
+    // Clamping to ensure gravity doesn't spin out of control
+    const norm = Math.sqrt(gx * gx + gy * gy) || 1;
+    gravityX = (gx / norm) * G_FORCE;
+    gravityY = (gy / norm) * G_FORCE;
 }
 
 // Trigger permission request on first click or touch
