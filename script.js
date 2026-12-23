@@ -10,10 +10,31 @@ let gravityY = 0.5;
 
 const SUB_STEPS = 4; // Sub-stepping for higher stability
 
-window.addEventListener('deviceorientation', (event) => {
-    gravityX = event.gamma / 45;
-    gravityY = event.beta / 45;
-});
+function requestOrientationPermission() {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission()
+            .then(permissionState => {
+                if (permissionState === 'granted') {
+                    window.addEventListener('deviceorientation', handleOrientation);
+                }
+            })
+            .catch(console.error);
+    } else {
+        window.addEventListener('deviceorientation', handleOrientation);
+    }
+}
+
+function handleOrientation(event) {
+    // Smoother normalization: damping and clamping
+    const damp = 0.5;
+    gravityX = (event.gamma || 0) / 45 * damp;
+    gravityY = (event.beta || 0) / 45 * damp;
+}
+
+// Trigger permission request on first click or touch
+window.addEventListener('click', () => {
+    requestOrientationPermission();
+}, { once: true });
 
 class Ball {
     constructor(x, y) {
