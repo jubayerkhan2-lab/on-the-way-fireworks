@@ -4,55 +4,61 @@ const ctx = canvas.getContext('2d');
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
 
-let particles = [];
+let balls = [];
 
-class Particle {
+class Ball {
     constructor(x, y) {
         this.x = x;
         this.y = y;
-        this.size = Math.random() * 3 + 1;
-        this.speedX = (Math.random() - 0.5) * 8;
-        this.speedY = (Math.random() - 0.5) * 8;
+        this.radius = 20;
+        this.vy = 0;
+        this.vx = (Math.random() - 0.5) * 5;
+        this.gravity = 0.5;
+        this.friction = 0.9; // Horizontal friction
+        this.bounce = 0.7; // Bounce coefficient
         this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
-        this.alpha = 1;
     }
 
     update() {
-        this.x += this.speedX;
-        this.y += this.speedY;
-        this.alpha -= 0.02;
+        this.vy += this.gravity;
+        this.y += this.vy;
+        this.x += this.vx;
+
+        // Bounce off bottom
+        if (this.y + this.radius > canvas.height) {
+            this.y = canvas.height - this.radius;
+            this.vy *= -this.bounce;
+            this.vx *= this.friction;
+        }
+
+        // Bounce off walls
+        if (this.x - this.radius < 0 || this.x + this.radius > canvas.width) {
+            this.vx *= -1;
+        }
     }
 
     draw() {
-        ctx.globalAlpha = this.alpha;
         ctx.fillStyle = this.color;
         ctx.beginPath();
-        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
         ctx.fill();
     }
 }
 
-function createFirework(x, y) {
-    for (let i = 0; i < 30; i++) {
-        particles.push(new Particle(x, y));
-    }
-}
-
 function animate() {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     
-    particles = particles.filter(p => p.alpha > 0);
-    particles.forEach(p => {
-        p.update();
-        p.draw();
+    balls.forEach(ball => {
+        ball.update();
+        ball.draw();
     });
     
     requestAnimationFrame(animate);
 }
 
 window.addEventListener('click', (e) => {
-    createFirework(e.clientX, e.clientY);
+    balls.push(new Ball(e.clientX, e.clientY));
 });
 
 window.addEventListener('resize', () => {
