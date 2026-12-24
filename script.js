@@ -8,6 +8,13 @@ let balls = [];
 let gravityX = 0;
 let gravityY = 0.5;
 
+let selectedColor = '#ff0000';
+
+const colorPicker = document.getElementById('colorPicker');
+colorPicker.addEventListener('input', (e) => {
+    selectedColor = e.target.value;
+});
+
 const SUB_STEPS = 4; // Sub-stepping for higher stability
 const G_FORCE = 0.5; // Magnitude of gravity
 
@@ -89,7 +96,7 @@ class Ball {
         this.vx = (Math.random() - 0.5) * 5;
         this.friction = 0.95;
         this.bounce = 0.7;
-        this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+        this.color = selectedColor;
     }
 
     updatePhysics() {
